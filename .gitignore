@@ -1,0 +1,9 @@
+node_modules/
+dist/
+functions/lib/
+*.log
+.firebase/
+.env.local
+web/.env.local
+functions/.env.local
+.DS_Store

@@ -1,0 +1,122 @@
+rules_version = '2';
+
+// Grundsatz: Wer wen beschenkt, ist nur für den Schenker selbst lesbar.
+// Die Ziehung, der Beitritt und das Entfernen laufen ausschließlich über
+// Cloud Functions (Admin SDK), die diese Regeln nicht brauchen.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function memberPath(uid) {
+      return /databases/$(database)/documents/members/$(uid);
+    }
+
+    function isMember() {
+      return signedIn() && exists(memberPath(request.auth.uid));
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && request.auth.uid in get(/databases/$(database)/documents/settings/main).data.adminUids;
+    }
+
+    // Bin ich der (geheime) Schenker von `uid`?
+    function isSantaOf(uid) {
+      let mine = /databases/$(database)/documents/assignments/$(request.auth.uid);
+      return signedIn() && exists(mine) && get(mine).data.recipientUid == uid;
+    }
+
+    function changedOnly(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+
+    // Gruppeneinstellungen: Datum der Ziehung, Budget, Name.
+    match /settings/main {
+      allow read: if signedIn();
+      allow update: if isAdmin()
+        && changedOnly(['groupName', 'budget', 'drawAt'])
+        && request.resource.data.groupName is string
+        && request.resource.data.groupName.size() >= 1
+        && request.resource.data.groupName.size() <= 60
+        && request.resource.data.budget is string
+        && request.resource.data.budget.size() <= 60
+        && request.resource.data.drawAt is timestamp
+        // Nach der Ziehung ist das Datum egal, davor muss es in der Zukunft liegen.
+        && (resource.data.status != 'open'
+            || request.resource.data.drawAt == resource.data.drawAt
+            || request.resource.data.drawAt > request.time);
+    }
+
+    // Einladungscode und Paare – nur für Admins.
+    match /admin/config {
+      allow read: if isAdmin();
+      allow update: if isAdmin()
+        && changedOnly(['inviteCode', 'exclusions'])
+        && request.resource.data.inviteCode is string
+        && request.resource.data.inviteCode.matches('^[a-z0-9]{8,32}$')
+        && request.resource.data.exclusions is list
+        && request.resource.data.exclusions.size() <= 20;
+    }
+
+    // Teilnehmerliste (Namen) sehen alle Teilnehmer; das eigene Dokument
+    // darf man immer lesen (auch um zu prüfen, ob man schon dabei ist).
+    match /members/{uid} {
+      allow read: if isMember() || (signedIn() && request.auth.uid == uid);
+      allow update: if signedIn() && request.auth.uid == uid
+        && changedOnly(['displayName', 'wishesUpdatedAt'])
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() >= 1
+        && request.resource.data.displayName.size() <= 40
+        && (request.resource.data.wishesUpdatedAt == resource.data.wishesUpdatedAt
+            || request.resource.data.wishesUpdatedAt == request.time);
+    }
+
+    // Wünsche: nur ich selbst und mein (geheimer) Schenker.
+    match /wishes/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isSantaOf(uid));
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && exists(memberPath(uid))
+        && request.resource.data.keys().hasOnly(['text', 'updatedAt'])
+        && request.resource.data.text is string
+        && request.resource.data.text.size() <= 5000
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    // Zuordnung: nur der Schenker sieht, wen er beschenkt.
+    match /assignments/{santaUid} {
+      allow read: if signedIn() && request.auth.uid == santaUid;
+    }
+
+    // Chat pro Wünscher. Nachrichten enthalten nur die Rolle, nie die UID
+    // des Schenkers – so bleibt das Engele anonym.
+    match /chats/{recipientUid}/messages/{messageId} {
+      allow read: if signedIn()
+        && (request.auth.uid == recipientUid || isSantaOf(recipientUid));
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['role', 'text', 'createdAt'])
+        && request.resource.data.text is string
+        && request.resource.data.text.size() >= 1
+        && request.resource.data.text.size() <= 2000
+        && request.resource.data.createdAt == request.time
+        && ((request.resource.data.role == 'recipient'
+              && request.auth.uid == recipientUid
+              && exists(memberPath(recipientUid)))
+            || (request.resource.data.role == 'santa' && isSantaOf(recipientUid)));
+    }
+
+    // Push-Geräte (FCM-Tokens). Dokument-ID = SHA-256 des Tokens.
+    match /pushTokens/{tokenId} {
+      allow get: if signedIn() && resource.data.uid == request.auth.uid;
+      allow create, update: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'token', 'updatedAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.token is string
+        && request.resource.data.token.size() < 4096
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+  }
+}

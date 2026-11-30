@@ -1,0 +1,13 @@
+{
+  "name": "engele-bengele",
+  "private": true,
+  "scripts": {
+    "setup": "npm --prefix functions ci && npm --prefix web ci",
+    "build": "npm --prefix functions run build && npm --prefix web run build",
+    "deploy": "firebase deploy",
+    "emulators": "npm --prefix functions run build && firebase emulators:start --project demo-engele --only auth,firestore,functions",
+    "dev": "cd web && VITE_USE_EMULATORS=true npx vite",
+    "test": "npm --prefix functions run build && npm --prefix functions test",
+    "test:integration": "node --test web/tests/integration.test.mjs"
+  }
+}
