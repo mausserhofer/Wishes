@@ -42,11 +42,7 @@ npm install -g firebase-tools
 firebase login
 ```
 
-Projekt-ID eintragen. Dafür in `.firebaserc` `DEINE-PROJEKT-ID` ersetzen oder:
-
-```bash
-firebase use --add
-```
+Die Projekt-ID (`engile-3a5da`) steht schon in `.firebaserc`.
 
 Abhängigkeiten installieren und alles hochladen (Hosting, Regeln, Functions):
 
@@ -64,7 +60,7 @@ Hinweise zum **ersten** Deploy:
 - Meldet sie etwas wie *„Permission denied while using the Eventarc Service Agent“*, einfach 2–3 Minuten warten und `firebase deploy` nochmal starten.
 - Fragt sie nach einer *cleanup policy* für Container-Images, mit Ja (z. B. 1 Tag) antworten.
 
-Danach läuft die App unter **`https://<projekt-id>.web.app`**.
+Danach läuft die App unter **https://engile-3a5da.web.app**.
 
 ## Los geht’s
 
