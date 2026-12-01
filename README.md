@@ -62,6 +62,22 @@ Hinweise zum **ersten** Deploy:
 
 Danach läuft die App unter **https://engile-3a5da.web.app**.
 
+## Automatisch deployen (GitHub Actions)
+
+Jeder Push auf den Branch `claude/quirky-pasteur-lm14ki` (oder `main`) deployt automatisch, siehe `.github/workflows/deploy.yml`. Dafür braucht es einmalig einen Schlüssel:
+
+1. **Web-App registrieren**, falls noch nicht geschehen: Firebase-Konsole → *Projektübersicht* → *App hinzufügen* → Web (`</>`) → Name „Engele“ → *Registrieren*. Die angezeigte Konfiguration muss man nirgends eintragen.
+2. **Dienstkonto anlegen:** https://console.cloud.google.com/iam-admin/serviceaccounts/create?project=engile-3a5da
+   - Name: `github-deploy` → *Erstellen und fortfahren*
+   - Rollen: **Bearbeiter** (Editor), **Cloud Run Admin**, **Projekt-IAM-Administrator** → *Weiter* → *Fertig*
+3. **Schlüssel erzeugen:** Das Dienstkonto anklicken → *Schlüssel* → *Schlüssel hinzufügen* → *Neuen Schlüssel erstellen* → **JSON**. Die Datei wird heruntergeladen.
+4. **Als GitHub-Secret speichern:** https://github.com/mausserhofer/Wishes/settings/secrets/actions/new
+   - Name: `FIREBASE_SERVICE_ACCOUNT`
+   - Wert: den kompletten Inhalt der JSON-Datei (mit einem Texteditor öffnen und alles kopieren)
+   - Danach die heruntergeladene Datei löschen.
+
+Ohne Secret wird der Deploy einfach übersprungen. Den Schlüssel nie in den Code oder einen Chat kopieren.
+
 ## Los geht’s
 
 1. Die App öffnen und als **erste Person** anmelden. Es erscheint „Gruppe einrichten“, damit wirst du **Admin**.

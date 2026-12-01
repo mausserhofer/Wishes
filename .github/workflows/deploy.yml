@@ -1,0 +1,64 @@
+# Deployt die App automatisch auf Firebase (Projekt engile-3a5da),
+# sobald auf den Arbeits-Branch oder main gepusht wird.
+# Braucht das Repository-Secret FIREBASE_SERVICE_ACCOUNT (JSON-Schlüssel
+# eines Google-Cloud-Dienstkontos, siehe README). Ohne Secret wird nur übersprungen.
+name: Deploy
+
+on:
+  push:
+    branches: [claude/quirky-pasteur-lm14ki, main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Zugang vorhanden?
+        id: check
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$SA" ]; then
+            echo "::warning::Secret FIREBASE_SERVICE_ACCOUNT fehlt – Deploy übersprungen (siehe README)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.ready == 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.ready == 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            functions/package-lock.json
+            web/package-lock.json
+
+      - name: Bei Google Cloud anmelden
+        if: steps.check.outputs.ready == 'true'
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+
+      - name: Abhängigkeiten installieren
+        if: steps.check.outputs.ready == 'true'
+        run: npm run setup
+
+      - name: Tests (Ziehungs-Algorithmus)
+        if: steps.check.outputs.ready == 'true'
+        run: npm test
+
+      - name: Deploy (Hosting, Firestore-Regeln, Functions)
+        if: steps.check.outputs.ready == 'true'
+        run: npx --yes firebase-tools@15 deploy --project engile-3a5da --non-interactive --force
