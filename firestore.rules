@@ -79,9 +79,12 @@ service cloud.firestore {
       allow read: if signedIn() && (request.auth.uid == uid || isSantaOf(uid));
       allow create, update: if signedIn() && request.auth.uid == uid
         && exists(memberPath(uid))
-        && request.resource.data.keys().hasOnly(['text', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['text', 'links', 'updatedAt'])
         && request.resource.data.text is string
         && request.resource.data.text.size() <= 5000
+        // Links: Liste von {url, label}; die App zeigt nur http(s)-Links an.
+        && (!('links' in request.resource.data)
+            || (request.resource.data.links is list && request.resource.data.links.size() <= 30))
         && request.resource.data.updatedAt == request.time;
     }
 

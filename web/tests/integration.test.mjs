@@ -99,7 +99,11 @@ test("komplette Runde: Beitritt, Wünsche, Ziehung, Anonymität, Chat, Entfernen
   await t.test("Wünsche eintragen; vor der Ziehung sieht sie niemand sonst", async () => {
     for (const u of users) {
       const batch = writeBatch(u.db);
-      batch.set(doc(u.db, "wishes", u.uid), { text: `Wünsche von ${u.name}`, updatedAt: serverTimestamp() });
+      batch.set(doc(u.db, "wishes", u.uid), {
+        text: `Wünsche von ${u.name}`,
+        links: [{ url: `https://shop.example.com/${u.name}`, label: "Größe M" }],
+        updatedAt: serverTimestamp(),
+      });
       batch.update(doc(u.db, "members", u.uid), { wishesUpdatedAt: serverTimestamp() });
       await batch.commit();
     }
@@ -108,6 +112,16 @@ test("komplette Runde: Beitritt, Wünsche, Ziehung, Anonymität, Chat, Entfernen
     await denied(
       setDoc(doc(others[0].db, "wishes", others[1].uid), { text: "x", updatedAt: serverTimestamp() }),
       "fremde Wünsche schreiben",
+    );
+    const me = others[0];
+    await denied(
+      setDoc(doc(me.db, "wishes", me.uid), { text: "x", links: "kein-array", updatedAt: serverTimestamp() }),
+      "Links kein Array",
+    );
+    const tooMany = Array.from({ length: 31 }, (_, i) => ({ url: `https://x.example/${i}`, label: "" }));
+    await denied(
+      setDoc(doc(me.db, "wishes", me.uid), { text: "x", links: tooMany, updatedAt: serverTimestamp() }),
+      "mehr als 30 Links",
     );
   });
 
@@ -157,6 +171,9 @@ test("komplette Runde: Beitritt, Wünsche, Ziehung, Anonymität, Chat, Entfernen
       const recipient = santaToRecipient.get(santa.uid);
       const w = await getDoc(doc(santa.db, "wishes", recipient));
       assert.equal(w.data().text, `Wünsche von ${byUid.get(recipient).name}`);
+      assert.deepEqual(w.data().links, [
+        { url: `https://shop.example.com/${byUid.get(recipient).name}`, label: "Größe M" },
+      ]);
       const notMine = users.find((u) => u.uid !== recipient && u.uid !== santa.uid);
       await denied(getDoc(doc(santa.db, "wishes", notMine.uid)), `${santa.name} liest fremde Wünsche`);
     }

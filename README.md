@@ -2,7 +2,7 @@
 
 Web-App fürs Engele Bengele (Wichteln) zu Weihnachten:
 
-- Alle melden sich an (Google oder E-Mail/Passwort) und schreiben ihre **Wünsche** auf.
+- Alle melden sich an (Google oder E-Mail/Passwort) und schreiben ihre **Wünsche** auf. Dazu können sie **Links** reinkopieren, z. B. zu Produkten, mit optionaler Beschreibung.
 - Am **7. Dezember um 09:00** wird automatisch gezogen. Jede Person ist genau einmal Schenker und einmal Wünscher.
 - Danach sieht jeder, **wen er beschenkt**, und dessen Wünsche.
 - **Anonymer Chat** zwischen Schenker („Engele“) und Wünscher, mit **Push-Benachrichtigungen**.
@@ -118,7 +118,7 @@ npm run test:integration
 settings/main                       Gruppenname, Budget, Ziehungstermin, Status, Admins
 admin/config                        Einladungscode, Paare (nur Admin)
 members/{uid}                       Name, wann Wünsche zuletzt geändert
-wishes/{uid}                        Wunschtext (nur ich + mein Engele)
+wishes/{uid}                        Wunschtext + Links [{url, label}] (nur ich + mein Engele)
 assignments/{schenkerUid}           recipientUid (nur der Schenker selbst)
 chats/{wünscherUid}/messages/{id}   role (santa|recipient|system), text, createdAt
 pushTokens/{sha256(token)}          uid, token

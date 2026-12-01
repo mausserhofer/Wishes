@@ -69,12 +69,44 @@ export function RichText({ text }: { text: string }): ReactNode {
   ));
 }
 
-function shortUrl(url: string): string {
+export function shortUrl(url: string): string {
   try {
     const u = new URL(url);
     const rest = (u.pathname + u.search).replace(/\/$/, "");
     const host = u.hostname.replace(/^www\./, "");
     return rest.length > 24 ? `${host}${rest.slice(0, 22)}…` : `${host}${rest}`;
+  } catch {
+    return url;
+  }
+}
+
+/** Nur http(s)-Links zulassen (schützt vor "javascript:"-Links). */
+export function safeHref(url: string): string | null {
+  try {
+    const u = new URL(url);
+    return u.protocol === "https:" || u.protocol === "http:" ? u.href : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Holt einen Link aus eingefügtem Text – auch aus Teilen-Texten wie
+ * "Schau dir das an: https://amzn.eu/d/xyz" oder ohne https:// ("www.shop.at/…").
+ */
+export function extractUrl(input: string): string | null {
+  const found = input.match(/https?:\/\/[^\s<>"']+/i)?.[0];
+  let candidate = found ?? input.trim();
+  if (!found) {
+    if (!/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(candidate)) return null;
+    candidate = `https://${candidate}`;
+  }
+  return safeHref(candidate.replace(/[),.;:!?]+$/, ""));
+}
+
+export function domainOf(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
   } catch {
     return url;
   }

@@ -413,7 +413,10 @@ export const onChatMessage = onDocumentCreated("chats/{recipientUid}/messages/{m
 export const onWishesChanged = onDocumentWritten("wishes/{uid}", async (event) => {
   const before = event.data?.before.data();
   const after = event.data?.after.data();
-  if (!after || before?.text === after.text) return;
+  if (!after) return;
+  const sameText = before?.text === after.text;
+  const sameLinks = JSON.stringify(before?.links ?? []) === JSON.stringify(after.links ?? []);
+  if (sameText && sameLinks) return;
   const settings = (await settingsRef.get()).data() as Settings | undefined;
   if (settings?.status !== "drawn") return;
 

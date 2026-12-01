@@ -28,8 +28,15 @@ export interface Member {
   wishesUpdatedAt?: Timestamp | null;
 }
 
+export interface WishLink {
+  url: string;
+  /** optionale Beschreibung, z. B. "Größe M, blau" */
+  label: string;
+}
+
 export interface Wishes {
   text: string;
+  links?: WishLink[];
   updatedAt?: Timestamp;
 }
 
