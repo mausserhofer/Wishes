@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { doc, serverTimestamp, writeBatch } from "firebase/firestore";
 import { Chat } from "./Chat";
-import { fb, friendlyError } from "./firebase";
+import { callFn, fb, friendlyError } from "./firebase";
 import { useDoc, useNow } from "./hooks";
 import type { Member, Settings, WishLink, Wishes } from "./types";
 import { countdown, domainOf, extractUrl, formatDateTime, relativeTime, RichText, safeHref, shortUrl } from "./util";
@@ -122,6 +122,23 @@ export function MyWishes({ uid, settings }: { uid: string; settings: Settings })
         onChange={(next) => persist(saved, next)}
       />
 
+      <LinkSuggestions
+        disabledReason={
+          wishes.loading
+            ? undefined
+            : !saved.trim()
+              ? "Trag zuerst deine Wünsche ein und speichere sie."
+              : dirty
+                ? "Speichere zuerst deine Änderungen – die KI sucht zum gespeicherten Stand."
+                : undefined
+        }
+        onAdopt={async (s) => {
+          if (links.some((l) => l.url === s.url)) return;
+          if (links.length >= MAX_LINKS) throw new Error(`Mehr als ${MAX_LINKS} Links gehen leider nicht.`);
+          await persist(saved, [...links, { url: s.url, label: s.title.slice(0, 100) }]);
+        }}
+      />
+
       {drawn && (
         <Chat
           uid={uid}
@@ -204,6 +221,8 @@ export function GiftView({
         )}
       </section>
 
+      {text && <LinkSuggestions forUid={recipientUid} />}
+
       <Chat
         uid={uid}
         chatId={recipientUid}
@@ -216,6 +235,128 @@ export function GiftView({
       />
       <p className="muted small center">Gezogen am {formatDateTime(settings.drawnAt ?? null)}</p>
     </>
+  );
+}
+
+interface LinkSuggestion {
+  url: string;
+  title: string;
+  note: string;
+  price?: string;
+}
+
+/**
+ * KI sucht im Netz passende Produktlinks zu einer Wunschliste.
+ * Mit `onAdopt` (eigene Liste) lassen sich Vorschläge direkt als Link übernehmen.
+ */
+function LinkSuggestions({
+  forUid,
+  disabledReason,
+  onAdopt,
+}: {
+  forUid?: string;
+  disabledReason?: string;
+  onAdopt?: (s: LinkSuggestion) => Promise<void>;
+}) {
+  const [items, setItems] = useState<LinkSuggestion[] | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [adopted, setAdopted] = useState<Set<string>>(new Set());
+  const [busyUrl, setBusyUrl] = useState("");
+
+  async function load() {
+    setLoading(true);
+    setError("");
+    try {
+      const res = await callFn<{ forUid?: string }, { suggestions: LinkSuggestion[] }>(
+        "suggestLinks",
+        { forUid },
+        300_000,
+      );
+      setItems(res.suggestions);
+      setAdopted(new Set());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function adopt(s: LinkSuggestion) {
+    if (!onAdopt) return;
+    setBusyUrl(s.url);
+    setError("");
+    try {
+      await onAdopt(s);
+      setAdopted((prev) => new Set(prev).add(s.url));
+    } catch (err) {
+      setError(friendlyError(err));
+    } finally {
+      setBusyUrl("");
+    }
+  }
+
+  return (
+    <section className="card stack">
+      <div className="card-head">
+        <h2>✨ Link-Ideen</h2>
+      </div>
+      <p className="muted small">
+        {onAdopt
+          ? "Die KI sucht im Netz nach Produkten, die zu deinen Wünschen passen. Was dir gefällt, übernimmst du in deine Links."
+          : "Die KI sucht im Netz nach Produkten, die zu diesen Wünschen passen."}{" "}
+        Shop und Preis bitte selbst prüfen.
+      </p>
+
+      {items && items.length === 0 && !loading && (
+        <p className="muted">Die KI hat diesmal nichts Passendes gefunden. Konkretere Wünsche helfen.</p>
+      )}
+      {items && items.length > 0 && (
+        <ul className="links">
+          {items.map((s) => {
+            const href = safeHref(s.url);
+            if (!href) return null;
+            return (
+              <li key={href}>
+                <a className="link-card" href={href} target="_blank" rel="noopener noreferrer">
+                  <span className="link-icon" aria-hidden="true">
+                    🛍️
+                  </span>
+                  <span className="link-body">
+                    <span className="link-title">
+                      {s.title}
+                      {s.price && <span className="muted"> · {s.price}</span>}
+                    </span>
+                    {s.note && <span className="suggest-note">{s.note}</span>}
+                    <span className="link-url">{shortUrl(href)}</span>
+                  </span>
+                  <span className="link-open" aria-hidden="true">
+                    ↗
+                  </span>
+                </a>
+                {onAdopt &&
+                  (adopted.has(s.url) ? (
+                    <span className="success small suggest-adopted">Übernommen ✓</span>
+                  ) : (
+                    <button className="link small" disabled={!!busyUrl} onClick={() => void adopt(s)}>
+                      {busyUrl === s.url ? "Speichert …" : "In meine Links übernehmen"}
+                    </button>
+                  ))}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {error && <p className="error">{error}</p>}
+      {disabledReason && !loading && <p className="muted small">{disabledReason}</p>}
+      <div className="row">
+        <button className="btn" onClick={load} disabled={loading || !!disabledReason}>
+          {loading ? "Die KI sucht …" : items ? "Neue Ideen suchen" : "Links vorschlagen lassen"}
+        </button>
+        {loading && <span className="muted small">dauert bis zu einer Minute</span>}
+      </div>
+    </section>
   );
 }
 

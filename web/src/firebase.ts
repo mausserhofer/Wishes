@@ -59,9 +59,9 @@ export async function initFirebase(): Promise<void> {
 }
 
 /** Aufruf einer Cloud Function mit verständlicher Fehlermeldung. */
-export async function callFn<T = unknown, R = unknown>(name: string, data?: T): Promise<R> {
+export async function callFn<T = unknown, R = unknown>(name: string, data?: T, timeoutMs?: number): Promise<R> {
   try {
-    const res = await httpsCallable<T, R>(fb().functions, name)(data as T);
+    const res = await httpsCallable<T, R>(fb().functions, name, timeoutMs ? { timeout: timeoutMs } : undefined)(data as T);
     return res.data;
   } catch (err) {
     throw new Error(friendlyError(err));

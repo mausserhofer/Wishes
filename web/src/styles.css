@@ -727,8 +727,13 @@ textarea {
   color: var(--primary);
   font-weight: 700;
 }
-.links .link.danger {
+.links .link.danger,
+.links .link.small,
+.suggest-adopted {
   justify-self: end;
+}
+.suggest-note {
+  font-size: 0.9rem;
 }
 .input-row {
   display: flex;
