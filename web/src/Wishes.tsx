@@ -209,9 +209,10 @@ export function GiftView({
         chatId={recipientUid}
         myRole="santa"
         title={`Chat mit ${name}`}
-        hint={`${name} sieht nur „Engele“ als Absender.`}
+        hint={`${name} sieht nur „Engele“ als Absender. Vor dem Senden formuliert die KI deine Nachricht neutral um, damit dich dein Schreibstil nicht verrät.`}
         otherName={name}
         placeholder={`Frag ${name} etwas …`}
+        neutralize
       />
       <p className="muted small center">Gezogen am {formatDateTime(settings.drawnAt ?? null)}</p>
     </>

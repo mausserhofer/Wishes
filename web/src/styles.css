@@ -628,6 +628,36 @@ textarea {
   resize: none;
 }
 
+/* Vorschau der neutral umformulierten Engele-Nachricht */
+.chat-preview {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px dashed var(--primary);
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+.chat-preview textarea {
+  min-height: 72px;
+  max-height: 220px;
+  field-sizing: content;
+  resize: vertical;
+}
+.chat-preview details summary {
+  cursor: pointer;
+}
+.chat-original {
+  margin-top: 6px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.chat-preview-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
 /* --- Toast ---------------------------------------------------------------- */
 
 .toast {

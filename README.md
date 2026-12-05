@@ -5,7 +5,7 @@ Web-App fürs Engele Bengele (Wichteln) zu Weihnachten:
 - Alle melden sich an (Google oder E-Mail/Passwort) und schreiben ihre **Wünsche** auf. Dazu können sie **Links** reinkopieren, z. B. zu Produkten, mit optionaler Beschreibung.
 - Am **7. Dezember um 09:00** wird automatisch gezogen. Jede Person ist genau einmal Schenker und einmal Wünscher.
 - Danach sieht jeder, **wen er beschenkt**, und dessen Wünsche.
-- **Anonymer Chat** zwischen Schenker („Engele“) und Wünscher, mit **Push-Benachrichtigungen**.
+- **Anonymer Chat** zwischen Schenker („Engele“) und Wünscher, mit **Push-Benachrichtigungen**. Nachrichten des Engeles formuliert vor dem Senden eine **KI neutral um** (Claude), damit der Schreibstil nichts verrät. Das Engele sieht den Vorschlag vorher und kann ihn noch ändern.
 - Der **Admin** verschickt den Einladungslink, legt **Paare** fest (die sich nicht gegenseitig ziehen), ändert Termin und Budget und kann bei Bedarf jemanden entfernen.
 
 ## So bleibt das Geheimnis geheim
@@ -14,6 +14,7 @@ Web-App fürs Engele Bengele (Wichteln) zu Weihnachten:
 - Wer wen beschenkt, kann nur der Schenker selbst lesen. Das gilt auch für den Admin in der App.
 - Wünsche sieht nur der eigene Schenker.
 - Chat-Nachrichten speichern nur die Rolle („Engele“ oder „Wünscher“), nie, wer geschrieben hat.
+- Engele-Nachrichten werden vor dem Senden in neutrales Hochdeutsch ohne Dialekt, Emojis, Lieblingswörter und Grußformeln umformuliert. Dafür geht der Text an die Claude-API von Anthropic. Gespeichert wird nur die Version, die das Engele am Ende abschickt.
 - Die Ziehung ist ein großer Kreis: Niemand zieht sich selbst, kein Paar zieht sich gegenseitig, und es gibt keine „A beschenkt B, B beschenkt A“-Paare.
 
 Das alles wird von den Firestore-Regeln erzwungen (`firestore.rules`) und von einem Integrationstest geprüft.
@@ -28,7 +29,13 @@ Das alles wird von den Firestore-Regeln erzwungen (`firestore.rules`) und von ei
    - Modus: *Production*. Die Regeln kommen beim Deploy mit.
    - Andere Region gewählt? Dann `REGION` in `functions/src/index.ts` **und** `web/src/firebase.ts` auf dieselbe Region setzen.
 3. **Authentication** → *Anmeldemethode*: **Google** und **E-Mail/Passwort** aktivieren.
-4. Optional: Unter *Cloud Messaging → Web-Push-Zertifikate* ein Schlüsselpaar erzeugen und als `VITE_FCM_VAPID_KEY=…` in `web/.env` eintragen. Ohne eigenen Schlüssel nimmt Firebase einen Standardschlüssel.
+4. **KI-Schlüssel für das Umformulieren** (Pflicht, sonst klappt der Deploy der Function `neutralizeMessage` nicht):
+   - Unter https://platform.claude.com einen API-Schlüssel erzeugen. Kosten: Bruchteile eines Cents pro Nachricht.
+   - Einmalig im Terminal hinterlegen. Die CLI fragt nach dem Schlüssel, er landet im Google Secret Manager, nicht im Code:
+     ```bash
+     firebase functions:secrets:set ANTHROPIC_API_KEY
+     ```
+5. Optional: Unter *Cloud Messaging → Web-Push-Zertifikate* ein Schlüsselpaar erzeugen und als `VITE_FCM_VAPID_KEY=…` in `web/.env` eintragen. Ohne eigenen Schlüssel nimmt Firebase einen Standardschlüssel.
 
 ## Deployen (auf deinem Computer)
 
