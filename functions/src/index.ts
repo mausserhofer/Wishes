@@ -388,6 +388,9 @@ export const removeMember = onCall(async (req) => {
 /** API-Schlüssel liegt im Google Secret Manager: firebase functions:secrets:set ANTHROPIC_API_KEY */
 const anthropicApiKey = defineSecret("ANTHROPIC_API_KEY");
 
+/** Schnell und günstig – reicht fürs Umformulieren und die Link-Suche. */
+const AI_MODEL = "claude-haiku-5-5";
+
 const NEUTRALIZE_PROMPT = `Du hilfst bei einem anonymen Wichtel-Chat ("Engele Bengele"). Ein Engele (der heimliche Schenker) schreibt der Person, die es beschenkt. Diese Person darf am Schreibstil NICHT erkennen, wer das Engele ist.
 
 Formuliere die Nachricht in <nachricht> so um, dass sie keinen persönlichen Schreibstil mehr verrät:
@@ -420,11 +423,9 @@ export const neutralizeMessage = onCall({ secrets: [anthropicApiKey], timeoutSec
   const client = new Anthropic({ apiKey: anthropicApiKey.value(), timeout: 45_000, maxRetries: 1 });
   try {
     const response = await client.beta.messages.create({
-      model: "claude-opus-5-5",
+      model: AI_MODEL,
       max_tokens: 4000,
       output_config: { effort: "low" },
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
       system: NEUTRALIZE_PROMPT,
       messages: [{ role: "user", content: `<nachricht>\n${text}\n</nachricht>` }],
     });
@@ -550,13 +551,11 @@ export const suggestLinks = onCall({ secrets: [anthropicApiKey], timeoutSeconds:
     // Lange Websuchen kann der Server pausieren (pause_turn) – dann einfach fortsetzen.
     for (let round = 0; round < 3; round++) {
       response = await client.beta.messages.create({
-        model: "claude-opus-5-5",
+        model: AI_MODEL,
         max_tokens: 8000,
         output_config: { effort: "low" },
-        betas: ["server-side-fallback-2026-07-01"],
-        fallbacks: "default",
         system: SUGGEST_PROMPT,
-        tools: [{ type: "web_search_20260209", name: "web_search", max_uses: 6 }],
+        tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 6 }],
         messages,
       });
       if (response.stop_reason !== "pause_turn") break;

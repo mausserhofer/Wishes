@@ -32,7 +32,7 @@ Das alles wird von den Firestore-Regeln erzwungen (`firestore.rules`) und von ei
    - Andere Region gewählt? Dann `REGION` in `functions/src/index.ts` **und** `web/src/firebase.ts` auf dieselbe Region setzen.
 3. **Authentication** → *Anmeldemethode*: **Google** und **E-Mail/Passwort** aktivieren.
 4. **KI-Schlüssel für Umformulieren und Link-Ideen** (Pflicht, sonst klappt der Deploy der Functions `neutralizeMessage` und `suggestLinks` nicht):
-   - Unter https://platform.claude.com einen API-Schlüssel erzeugen. Kosten: Bruchteile eines Cents pro Nachricht, eine Link-Suche (mit Websuche) grob 10–30 Cent.
+   - Unter https://platform.claude.com einen API-Schlüssel erzeugen. Kosten: Bruchteile eines Cents pro Nachricht, eine Link-Suche (mit Websuche) wenige Cent.
    - Einmalig im Terminal hinterlegen. Die CLI fragt nach dem Schlüssel, er landet im Google Secret Manager, nicht im Code:
      ```bash
      firebase functions:secrets:set ANTHROPIC_API_KEY
